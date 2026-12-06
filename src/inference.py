@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import os
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -13,6 +14,26 @@ import torch.nn as nn
 from src.dataset import IMAGE_SIZE, get_tta_transforms
 from src.disease_kb import get_disease_info
 from src.models import build_model
+
+
+def resolve_model_path(base_dir: Path, explicit_path: Optional[Path] = None) -> Path:
+    """Resolve the active checkpoint path with fallback to available lighter models."""
+    if explicit_path is not None:
+        return explicit_path
+    env_raw = os.getenv("AGROSENSE_MODEL_PATH")
+    candidates: List[Path] = []
+    if env_raw:
+        p = Path(env_raw)
+        candidates.append(p if p.is_absolute() else base_dir / p)
+    candidates.extend([
+        base_dir / "models" / "best_model.pt",
+        base_dir / "models" / "efficientnet_b0.pt",
+        base_dir / "models" / "mobilenet_v2.pt",
+    ])
+    for candidate in candidates:
+        if candidate.exists():
+            return candidate
+    return base_dir / "models" / "best_model.pt"
 
 
 class PlantDiseasePredictor:

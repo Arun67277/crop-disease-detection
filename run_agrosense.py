@@ -22,7 +22,7 @@ BASE_DIR = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from src.inference import PlantDiseasePredictor  # noqa: E402
+from src.inference import PlantDiseasePredictor, resolve_model_path  # noqa: E402
 
 
 def predict_cli(
@@ -92,7 +92,7 @@ def serve_app(host: str, port: int, open_browser: bool = True) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run AgroSense Web App or CLI Leaf Diagnosis.")
     parser.add_argument("--image", type=Path, default=None, help="Path to a leaf image for direct CLI prediction.")
-    parser.add_argument("--model", type=Path, default=BASE_DIR / "models" / "best_model.pt", help="Path to model checkpoint.")
+    parser.add_argument("--model", type=Path, default=None, help="Path to model checkpoint.")
     parser.add_argument("--crop-stage", default="vegetative", choices=["seedling", "vegetative", "flowering", "fruiting"])
     parser.add_argument("--humidity", default="moderate", choices=["low", "moderate", "high"])
     parser.add_argument("--json", action="store_true", help="Output CLI prediction as JSON.")
@@ -102,7 +102,8 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.image is not None:
-        predict_cli(args.image, args.model, args.crop_stage, args.humidity, as_json=args.json)
+        model_path = resolve_model_path(BASE_DIR, explicit_path=args.model)
+        predict_cli(args.image, model_path, args.crop_stage, args.humidity, as_json=args.json)
     else:
         serve_app(args.host, args.port, open_browser=not args.no_browser)
 

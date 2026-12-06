@@ -14,10 +14,9 @@ from pydantic import BaseModel
 
 from backend.auth import AuthStore
 from src.disease_kb import DISEASE_KB, get_disease_info
-from src.inference import PlantDiseasePredictor
+from src.inference import PlantDiseasePredictor, resolve_model_path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_MODEL_PATH = BASE_DIR / "models" / "best_model.pt"
 DEFAULT_AUTH_DB = BASE_DIR / "data" / "agrosense_users.db"
 FRONTEND_DIR = BASE_DIR / "frontend"
 SAMPLES_DIR = FRONTEND_DIR / "samples"
@@ -51,13 +50,7 @@ def load_services() -> None:
     db_path = Path(os.getenv("AGROSENSE_AUTH_DB", str(DEFAULT_AUTH_DB)))
     state.auth_store = AuthStore(db_path)
 
-    raw_path = os.getenv("AGROSENSE_MODEL_PATH")
-    if raw_path:
-        model_path = Path(raw_path)
-        if not model_path.is_absolute():
-            model_path = BASE_DIR / model_path
-    else:
-        model_path = DEFAULT_MODEL_PATH
+    model_path = resolve_model_path(BASE_DIR)
 
     try:
         state.predictor = PlantDiseasePredictor(model_path)
