@@ -1,18 +1,20 @@
-"""Automated tests for AgroSense model inference and FastAPI endpoints."""
+"""Automated tests for AgroSense authentication, crop advisory endpoints, and frontend."""
 
 from __future__ import annotations
 
 import io
+import os
+import tempfile
 import unittest
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from backend.main import app, load_predictor
+from backend.main import app, load_services
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-SAMPLE_IMG = BASE_DIR / "frontend" / "samples" / "tomato_early_blight.jpg"
+SAMPLE_IMG = BASE_DIR / "frontend" / "samples" / "grape_black_rot.jpg"
 
 
 def _make_dummy_leaf_bytes(fmt: str = "PNG") -> bytes:
@@ -22,49 +24,82 @@ def _make_dummy_leaf_bytes(fmt: str = "PNG") -> bytes:
     return buf.getvalue()
 
 
-class AgroSenseAPITest(unittest.TestCase):
+class AgroSensePortalTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        load_predictor()
+        cls._tmp_dir = tempfile.TemporaryDirectory()
+        os.environ["AGROSENSE_AUTH_DB"] = str(Path(cls._tmp_dir.name) / "test_users.db")
+        load_services()
         cls.client_cm = TestClient(app)
         cls.client = cls.client_cm.__enter__()
 
     @classmethod
     def tearDownClass(cls) -> None:
         cls.client_cm.__exit__(None, None, None)
+        cls._tmp_dir.cleanup()
 
-    def test_health_endpoint(self) -> None:
+    def setUp(self) -> None:
+        self.client.cookies.clear()
+
+    def _login_demo(self) -> None:
+        res = self.client.post(
+            "/api/auth/login",
+            json={"email": "farmer@agrosense.in", "password": "agrosense123"},
+        )
+        self.assertEqual(res.status_code, 200)
+
+    def test_health_hides_model_details(self) -> None:
         res = self.client.get("/api/health")
         self.assertEqual(res.status_code, 200)
         body = res.json()
         self.assertEqual(body["status"], "ok")
-        self.assertTrue(body["model_loaded"])
-        self.assertEqual(body["num_classes"], 27)
+        self.assertTrue(body["ready"])
+        self.assertNotIn("model_arch", body)
+        self.assertNotIn("test_metrics", body)
 
-    def test_classes_endpoint(self) -> None:
+    def test_unauthenticated_access_blocked(self) -> None:
+        self.assertEqual(self.client.get("/api/auth/me").status_code, 401)
+        self.assertEqual(self.client.get("/api/classes").status_code, 401)
+        img_bytes = _make_dummy_leaf_bytes("JPEG")
+        res = self.client.post(
+            "/api/predict",
+            files={"file": ("leaf.jpg", img_bytes, "image/jpeg")},
+        )
+        self.assertEqual(res.status_code, 401)
+
+    def test_register_login_logout_flow(self) -> None:
+        reg = self.client.post(
+            "/api/auth/register",
+            json={
+                "full_name": "Test Farmer",
+                "email": "testfarmer@example.com",
+                "password": "password123",
+                "farm_location": "Vidisha, MP",
+            },
+        )
+        self.assertEqual(reg.status_code, 200)
+        self.assertEqual(reg.json()["user"]["full_name"], "Test Farmer")
+
+        me = self.client.get("/api/auth/me")
+        self.assertEqual(me.status_code, 200)
+        self.assertEqual(me.json()["user"]["email"], "testfarmer@example.com")
+
+        out = self.client.post("/api/auth/logout")
+        self.assertEqual(out.status_code, 200)
+        self.assertEqual(self.client.get("/api/auth/me").status_code, 401)
+
+    def test_classes_guide_requires_auth_and_returns_measures(self) -> None:
+        self._login_demo()
         res = self.client.get("/api/classes")
         self.assertEqual(res.status_code, 200)
         body = res.json()
-        self.assertEqual(body["num_classes"], 27)
+        self.assertEqual(body["total_conditions"], 27)
         self.assertIn("Tomato", body["crops"])
-        self.assertEqual(len(body["classes"]), 27)
+        self.assertTrue(body["guides"][0]["immediate_actions"])
+        self.assertTrue(body["guides"][0]["preventive_measures"])
 
-    def test_metrics_endpoint(self) -> None:
-        res = self.client.get("/api/metrics")
-        self.assertEqual(res.status_code, 200)
-        body = res.json()
-        self.assertIn("selected_model", body)
-        self.assertIn("custom_cnn", body["models"])
-        self.assertIn("mobilenet_v2", body["models"])
-        self.assertIn("confusion_matrix", body["plots"])
-
-    def test_samples_endpoint(self) -> None:
-        res = self.client.get("/api/samples")
-        self.assertEqual(res.status_code, 200)
-        body = res.json()
-        self.assertGreaterEqual(len(body["samples"]), 1)
-
-    def test_predict_valid_image(self) -> None:
+    def test_predict_returns_crop_measures_without_model_info(self) -> None:
+        self._login_demo()
         img_bytes = SAMPLE_IMG.read_bytes() if SAMPLE_IMG.exists() else _make_dummy_leaf_bytes("JPEG")
         res = self.client.post(
             "/api/predict",
@@ -73,30 +108,25 @@ class AgroSenseAPITest(unittest.TestCase):
         )
         self.assertEqual(res.status_code, 200)
         body = res.json()
-        self.assertEqual(len(body["top_k"]), 3)
-        self.assertGreaterEqual(body["prediction"]["confidence"], 0.0)
-        self.assertLessEqual(body["prediction"]["confidence"], 1.0)
+        self.assertNotIn("model_arch", body)
+        self.assertIn("diagnosis", body)
         self.assertTrue(body["advisory"]["immediate_actions"])
+        self.assertTrue(body["advisory"]["preventive_measures"])
+        self.assertTrue(body["advisory"]["safe_input_guidance"])
         self.assertEqual(body["context"]["crop_stage"], "flowering")
 
-    def test_predict_rejects_corrupt_file(self) -> None:
-        res = self.client.post(
-            "/api/predict",
-            files={"file": ("bad.jpg", b"not-an-image", "image/jpeg")},
-        )
-        self.assertEqual(res.status_code, 400)
+    def test_predict_rejects_corrupt_and_empty_files(self) -> None:
+        self._login_demo()
+        r1 = self.client.post("/api/predict", files={"file": ("bad.jpg", b"not-an-image", "image/jpeg")})
+        self.assertEqual(r1.status_code, 400)
+        r2 = self.client.post("/api/predict", files={"file": ("empty.jpg", b"", "image/jpeg")})
+        self.assertEqual(r2.status_code, 400)
 
-    def test_predict_rejects_empty_file(self) -> None:
-        res = self.client.post(
-            "/api/predict",
-            files={"file": ("empty.jpg", b"", "image/jpeg")},
-        )
-        self.assertEqual(res.status_code, 400)
-
-    def test_frontend_served_at_root(self) -> None:
+    def test_frontend_login_page_served(self) -> None:
         res = self.client.get("/")
         self.assertEqual(res.status_code, 200)
-        self.assertIn("AgroSense", res.text)
+        self.assertIn("Sign In to Portal", res.text)
+        self.assertNotIn("Model Performance", res.text)
 
 
 if __name__ == "__main__":

@@ -17,20 +17,24 @@ $env:PATH = "$(Split-Path $git);$env:PATH"
 
 & $gh auth status *> $null
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "Logging into GitHub via browser..." -ForegroundColor Cyan
-    & $gh auth login --web --git-protocol https
+    Write-Host "------------------------------------------------------------" -ForegroundColor Yellow
+    Write-Host "1. Copy the 8-character code shown below." -ForegroundColor Yellow
+    Write-Host "2. Press ENTER to open github.com in your browser." -ForegroundColor Yellow
+    Write-Host "3. Paste the code and click Authorize GitHub CLI." -ForegroundColor Yellow
+    Write-Host "------------------------------------------------------------" -ForegroundColor Yellow
+    & $gh auth login --hostname github.com --git-protocol https --web
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
 $remotes = & $git remote
 if ($remotes -notcontains "origin") {
-    Write-Host "Creating GitHub repository 'agrosense-plantdoc' and pushing 'main'..." -ForegroundColor Cyan
-    & $gh repo create agrosense-plantdoc --public --source . --remote origin --push
+    Write-Host "Creating GitHub repository 'Arun67277/agrosense-plantdoc' and pushing 'main'..." -ForegroundColor Cyan
+    & $gh repo create Arun67277/agrosense-plantdoc --public --source . --remote origin --push
 } else {
-    Write-Host "Pushing 'main' to existing origin..." -ForegroundColor Cyan
+    Write-Host "Pushing 'main' to https://github.com/Arun67277/agrosense-plantdoc..." -ForegroundColor Cyan
     & $git push -u origin main
 }
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "Opening Render Dashboard to deploy your Blueprint..." -ForegroundColor Green
+Write-Host "Repository pushed! Opening Render Dashboard to deploy..." -ForegroundColor Green
 Start-Process "https://dashboard.render.com/select-repo?type=blueprint"

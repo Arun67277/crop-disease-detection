@@ -1,5 +1,14 @@
-const statusPill = document.getElementById("modelStatusPill");
-const statusText = document.getElementById("modelStatusText");
+const authView = document.getElementById("authView");
+const appView = document.getElementById("appView");
+const authError = document.getElementById("authError");
+const showLoginTab = document.getElementById("showLoginTab");
+const showRegisterTab = document.getElementById("showRegisterTab");
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+const demoLoginBtn = document.getElementById("demoLoginBtn");
+const logoutBtn = document.getElementById("logoutBtn");
+const userDisplayName = document.getElementById("userDisplayName");
+
 const dropzone = document.getElementById("dropzone");
 const fileInput = document.getElementById("fileInput");
 const dropzonePrompt = document.getElementById("dropzonePrompt");
@@ -16,8 +25,135 @@ const resultContent = document.getElementById("resultContent");
 
 let selectedFile = null;
 let catalogData = [];
+let portalInitialized = false;
 
-// Tabs
+// Auth tab toggle
+function setAuthMode(mode) {
+  authError.classList.add("hidden");
+  if (mode === "login") {
+    showLoginTab.classList.add("active");
+    showRegisterTab.classList.remove("active");
+    loginForm.classList.remove("hidden");
+    registerForm.classList.add("hidden");
+  } else {
+    showRegisterTab.classList.add("active");
+    showLoginTab.classList.remove("active");
+    registerForm.classList.remove("hidden");
+    loginForm.classList.add("hidden");
+  }
+}
+
+showLoginTab.addEventListener("click", () => setAuthMode("login"));
+showRegisterTab.addEventListener("click", () => setAuthMode("register"));
+
+function showAuthError(message) {
+  authError.textContent = message;
+  authError.classList.remove("hidden");
+}
+
+async function performLogin(email, password) {
+  authError.classList.add("hidden");
+  const res = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.detail || "Unable to sign in.");
+  }
+  enterPortal(data.user);
+}
+
+loginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("loginSubmitBtn");
+  btn.disabled = true;
+  try {
+    await performLogin(
+      document.getElementById("loginEmail").value,
+      document.getElementById("loginPassword").value
+    );
+  } catch (err) {
+    showAuthError(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+demoLoginBtn.addEventListener("click", async () => {
+  demoLoginBtn.disabled = true;
+  try {
+    await performLogin("farmer@agrosense.in", "agrosense123");
+  } catch (err) {
+    showAuthError(err.message);
+  } finally {
+    demoLoginBtn.disabled = false;
+  }
+});
+
+registerForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  authError.classList.add("hidden");
+  const btn = document.getElementById("registerSubmitBtn");
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        full_name: document.getElementById("regName").value,
+        email: document.getElementById("regEmail").value,
+        farm_location: document.getElementById("regLocation").value,
+        password: document.getElementById("regPassword").value,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.detail || "Registration failed.");
+    }
+    enterPortal(data.user);
+  } catch (err) {
+    showAuthError(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+logoutBtn.addEventListener("click", async () => {
+  await fetch("/api/auth/logout", { method: "POST" });
+  appView.classList.add("hidden");
+  authView.classList.remove("hidden");
+});
+
+function enterPortal(user) {
+  const loc = user.farm_location ? ` • ${user.farm_location}` : "";
+  userDisplayName.textContent = `${user.full_name}${loc}`;
+  authView.classList.add("hidden");
+  appView.classList.remove("hidden");
+  if (!portalInitialized) {
+    portalInitialized = true;
+    initSamples();
+    initCatalog();
+  }
+}
+
+async function checkSession() {
+  try {
+    const res = await fetch("/api/auth/me");
+    if (res.ok) {
+      const data = await res.json();
+      enterPortal(data.user);
+      return;
+    }
+  } catch {
+    // Show login screen
+  }
+  authView.classList.remove("hidden");
+  appView.classList.add("hidden");
+}
+
+// Portal tabs
 document.querySelectorAll(".tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -100,11 +236,17 @@ predictBtn.addEventListener("click", async () => {
     formData.append("humidity_level", humidityEl.value);
 
     const res = await fetch("/api/predict", { method: "POST", body: formData });
+    if (res.status === 401) {
+      appView.classList.add("hidden");
+      authView.classList.remove("hidden");
+      showAuthError("Your session expired. Please sign in again.");
+      return;
+    }
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.detail || "Prediction failed.");
+      throw new Error(data.detail || "Unable to analyze this leaf photo.");
     }
-    renderPrediction(data);
+    renderDiagnosis(data);
   } catch (err) {
     resultError.textContent = err.message;
     resultError.classList.remove("hidden");
@@ -114,40 +256,36 @@ predictBtn.addEventListener("click", async () => {
   }
 });
 
-function renderPrediction(data) {
-  const { prediction, top_k, advisory, model_arch } = data;
+function renderDiagnosis(data) {
+  const { diagnosis, possible_conditions, advisory, context } = data;
   const catBadge = document.getElementById("categoryBadge");
-  catBadge.textContent = prediction.category;
-  catBadge.className = `badge ${prediction.is_healthy ? "badge-healthy" : "badge-disease"}`;
+  catBadge.textContent = diagnosis.is_healthy ? "Healthy Crop" : `${diagnosis.category} Issue`;
+  catBadge.className = `badge ${diagnosis.is_healthy ? "badge-healthy" : "badge-disease"}`;
 
-  document.getElementById("severityBadge").textContent = `Severity: ${prediction.severity}`;
-  document.getElementById("usedModelTag").textContent = `Model: ${model_arch}`;
-  document.getElementById("predTitle").textContent = `${prediction.crop} — ${prediction.condition}`;
-  document.getElementById("predSubtitle").textContent =
-    `Class: ${prediction.class_name} (${(prediction.confidence * 100).toFixed(1)}% confidence)`;
+  document.getElementById("severityBadge").textContent =
+    diagnosis.severity === "None" ? "No Disease Risk" : `Severity: ${diagnosis.severity}`;
+  document.getElementById("contextSummaryTag").textContent =
+    `Stage: ${context.crop_stage} • Humidity: ${context.humidity_level}`;
 
+  document.getElementById("predTitle").textContent = `${diagnosis.crop} — ${diagnosis.condition}`;
+  document.getElementById("predSymptoms").textContent = `Leaf Symptoms: ${advisory.symptoms}`;
   document.getElementById("riskAlertBox").textContent = advisory.contextual_risk_alert;
 
-  const topkEl = document.getElementById("topkBars");
-  topkEl.innerHTML = "";
-  top_k.forEach((item) => {
-    const pct = (item.confidence * 100).toFixed(1);
-    const row = document.createElement("div");
-    row.className = "bar-row";
-    row.innerHTML = `
-      <div class="bar-meta">
-        <span>${item.crop} — ${item.condition}</span>
-        <strong>${pct}%</strong>
-      </div>
-      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
-    `;
-    topkEl.appendChild(row);
-  });
-
-  document.getElementById("advSymptoms").textContent = advisory.symptoms;
   fillList("advImmediate", advisory.immediate_actions);
   fillList("advPreventive", advisory.preventive_measures);
   document.getElementById("advSafe").textContent = advisory.safe_input_guidance;
+
+  const listEl = document.getElementById("possibleConditionsList");
+  listEl.innerHTML = "";
+  const row = document.createElement("div");
+  row.className = "cond-chip-row";
+  (possible_conditions || []).forEach((item) => {
+    const chip = document.createElement("span");
+    chip.className = "cond-chip";
+    chip.textContent = `${item.crop}: ${item.condition}`;
+    row.appendChild(chip);
+  });
+  listEl.appendChild(row);
 
   resultContent.classList.remove("hidden");
 }
@@ -162,34 +300,16 @@ function fillList(id, items) {
   });
 }
 
-async function initHealth() {
-  try {
-    const res = await fetch("/api/health");
-    const data = await res.json();
-    if (data.model_loaded) {
-      statusPill.classList.add("ready");
-      const acc = data.test_metrics?.accuracy
-        ? ` • ${(data.test_metrics.accuracy * 100).toFixed(1)}% test acc`
-        : "";
-      statusText.textContent = `${data.model_arch} (${data.num_classes} classes${acc})`;
-    } else {
-      statusPill.classList.add("error");
-      statusText.textContent = "Model not loaded";
-    }
-  } catch {
-    statusPill.classList.add("error");
-    statusText.textContent = "API unreachable";
-  }
-}
-
 async function initSamples() {
   try {
     const res = await fetch("/api/samples");
+    if (!res.ok) return;
     const data = await res.json();
     if (!data.samples || data.samples.length === 0) return;
 
     const section = document.getElementById("samplesSection");
     const grid = document.getElementById("samplesGrid");
+    grid.innerHTML = "";
     section.classList.remove("hidden");
 
     data.samples.forEach((s) => {
@@ -211,63 +331,15 @@ async function initSamples() {
   }
 }
 
-async function initMetrics() {
-  try {
-    const res = await fetch("/api/metrics");
-    if (!res.ok) return;
-    const data = await res.json();
-
-    const kpis = document.getElementById("metricsKpis");
-    const best = data.models[data.selected_model];
-    kpis.innerHTML = `
-      <div class="kpi-card"><div class="label">Selected Model</div><div class="value">${data.selected_model}</div></div>
-      <div class="kpi-card"><div class="label">Held-Out Test Accuracy</div><div class="value">${(best.accuracy * 100).toFixed(1)}%</div></div>
-      <div class="kpi-card"><div class="label">Weighted F1 Score</div><div class="value">${(best.weighted_f1 * 100).toFixed(1)}%</div></div>
-      <div class="kpi-card"><div class="label">Canonical Classes</div><div class="value">${data.dataset.num_classes}</div></div>
-    `;
-
-    const tbody = document.querySelector("#metricsTable tbody");
-    tbody.innerHTML = "";
-    Object.entries(data.models).forEach(([name, m]) => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td><strong>${name}</strong>${name === data.selected_model ? " (Deployed)" : ""}</td>
-        <td>${(m.best_val_acc * 100).toFixed(1)}%</td>
-        <td>${(m.accuracy * 100).toFixed(1)}%</td>
-        <td>${(m.macro_precision * 100).toFixed(1)}%</td>
-        <td>${(m.macro_recall * 100).toFixed(1)}%</td>
-        <td>${(m.macro_f1 * 100).toFixed(1)}%</td>
-        <td>${(m.weighted_f1 * 100).toFixed(1)}%</td>
-      `;
-      tbody.appendChild(tr);
-    });
-
-    const plotsGrid = document.getElementById("plotsGrid");
-    plotsGrid.innerHTML = "";
-    const titles = {
-      model_comparison: "Model Comparison (Custom CNN vs MobileNetV2)",
-      training_curves: "Training & Validation Curves",
-      confusion_matrix: "Confusion Matrix (Held-Out Test Set)",
-      eda_class_distribution: "Dataset EDA: Class Distribution",
-    };
-    Object.entries(data.plots || {}).forEach(([k, url]) => {
-      const card = document.createElement("div");
-      card.className = "card plot-card";
-      card.innerHTML = `<h3>${titles[k] || k}</h3><img src="${url}" alt="${titles[k] || k}" />`;
-      plotsGrid.appendChild(card);
-    });
-  } catch {
-    // Ignore if metrics not generated yet
-  }
-}
-
 async function initCatalog() {
   try {
     const res = await fetch("/api/classes");
+    if (!res.ok) return;
     const data = await res.json();
-    catalogData = data.classes || [];
+    catalogData = data.guides || [];
 
     const cropFilter = document.getElementById("cropFilter");
+    cropFilter.innerHTML = '<option value="all">All Crops</option>';
     (data.crops || []).forEach((crop) => {
       const opt = document.createElement("option");
       opt.value = crop;
@@ -296,7 +368,8 @@ function renderCatalog() {
       !q ||
       item.crop.toLowerCase().includes(q) ||
       item.condition.toLowerCase().includes(q) ||
-      item.class_name.toLowerCase().includes(q);
+      item.symptoms.toLowerCase().includes(q) ||
+      item.immediate_actions.join(" ").toLowerCase().includes(q);
     return matchCrop && matchText;
   });
 
@@ -304,17 +377,19 @@ function renderCatalog() {
     const card = document.createElement("div");
     card.className = "catalog-item";
     const isHealthy = item.category === "healthy";
+    const actionsHtml = item.immediate_actions.map((a) => `<li>${a}</li>`).join("");
+    const prevHtml = item.preventive_measures.map((p) => `<li>${p}</li>`).join("");
     card.innerHTML = `
-      <span class="badge ${isHealthy ? "badge-healthy" : "badge-disease"}">${item.category}</span>
+      <span class="badge ${isHealthy ? "badge-healthy" : "badge-disease"}">${isHealthy ? "Healthy" : item.category}</span>
       <h4>${item.crop} — ${item.condition}</h4>
       <p class="small muted">${item.symptoms}</p>
-      <p class="small"><strong>Action:</strong> ${item.immediate_actions[0]}</p>
+      <strong class="small">Immediate Measures:</strong>
+      <ul>${actionsHtml}</ul>
+      <strong class="small">Preventive Care:</strong>
+      <ul>${prevHtml}</ul>
     `;
     grid.appendChild(card);
   });
 }
 
-initHealth();
-initSamples();
-initMetrics();
-initCatalog();
+checkSession();
