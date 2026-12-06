@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: agrosense-plantdoc
+    runtime: python
+    plan: free
+    buildCommand: pip install --no-cache-dir -r requirements-render.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: AGROSENSE_MODEL_PATH
+        value: models/efficientnet_b0.pt

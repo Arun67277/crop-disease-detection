@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/
+models/pretrained/
+models/best_model.pt
+models/convnext_tiny.pt
+.venv/
+venv/
+.DS_Store

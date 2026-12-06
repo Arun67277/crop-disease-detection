@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroSense — Early Crop Disease &amp; Pest Detection</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🌿</div>
+        <div>
+          <h1>AgroSense</h1>
+          <p class="subtitle">Early Crop Disease Detection &amp; IPM Advisory</p>
+        </div>
+      </div>
+      <div class="status-pill" id="modelStatusPill">
+        <span class="dot"></span>
+        <span id="modelStatusText">Checking model...</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tab-bar">
+    <div class="container tab-inner">
+      <button class="tab-btn active" data-tab="diagnose">Diagnose Leaf</button>
+      <button class="tab-btn" data-tab="metrics">Model Performance &amp; EDA</button>
+      <button class="tab-btn" data-tab="catalog">Supported Crops (27 Classes)</button>
+    </div>
+  </nav>
+
+  <main class="container main-content">
+    <!-- TAB 1: DIAGNOSE -->
+    <section id="tab-diagnose" class="tab-panel active">
+      <div class="grid-two">
+        <div class="card">
+          <h2>1. Upload Leaf Image</h2>
+          <p class="muted">Upload a clear photo of a crop leaf (JPG or PNG, up to 10 MB) or try a sample below.</p>
+
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload leaf image">
+            <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" hidden />
+            <div id="dropzonePrompt">
+              <div class="upload-icon">📷</div>
+              <p><strong>Click to choose</strong> or drag &amp; drop a leaf photo</p>
+              <span class="muted small">Works with Tomato, Potato, Corn, Apple, Grape, Bell Pepper &amp; more</span>
+            </div>
+            <img id="previewImage" class="preview-img hidden" alt="Selected leaf preview" />
+          </div>
+
+          <div class="context-grid">
+            <label class="field">
+              <span>Crop Growth Stage</span>
+              <select id="cropStage">
+                <option value="seedling">Seedling / Nursery</option>
+                <option value="vegetative" selected>Vegetative Growth</option>
+                <option value="flowering">Flowering</option>
+                <option value="fruiting">Fruiting / Grain Fill</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Field Humidity</span>
+              <select id="humidityLevel">
+                <option value="low">Low (Dry)</option>
+                <option value="moderate" selected>Moderate</option>
+                <option value="high">High (Humid / Rainy)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="actions-row">
+            <button id="predictBtn" class="btn-primary" disabled>Analyze Leaf Health</button>
+            <button id="clearBtn" class="btn-secondary hidden">Reset</button>
+          </div>
+
+          <div id="samplesSection" class="samples-section hidden">
+            <h3>Quick Demo Samples</h3>
+            <div id="samplesGrid" class="samples-grid"></div>
+          </div>
+        </div>
+
+        <div class="card" id="resultCard">
+          <h2>2. Diagnosis &amp; IPM Advisory</h2>
+          <div id="resultEmpty" class="empty-state">
+            <p>Upload a leaf image and click <strong>Analyze Leaf Health</strong> to view the predicted condition, top-3 confidence scores, and recommended management actions.</p>
+          </div>
+
+          <div id="resultLoading" class="empty-state hidden">
+            <div class="spinner"></div>
+            <p>Running deep learning inference...</p>
+          </div>
+
+          <div id="resultError" class="alert-error hidden"></div>
+
+          <div id="resultContent" class="hidden">
+            <div class="diagnosis-header">
+              <div>
+                <span class="badge" id="categoryBadge">Category</span>
+                <span class="badge badge-outline" id="severityBadge">Severity</span>
+              </div>
+              <span class="model-tag" id="usedModelTag"></span>
+            </div>
+
+            <h3 id="predTitle" class="pred-title"></h3>
+            <p id="predSubtitle" class="muted"></p>
+
+            <div class="risk-box" id="riskAlertBox"></div>
+
+            <div class="topk-block">
+              <h4>Top-3 Predictions</h4>
+              <div id="topkBars"></div>
+            </div>
+
+            <div class="advisory-block">
+              <h4>Observed Symptoms</h4>
+              <p id="advSymptoms"></p>
+
+              <h4>Immediate Actions</h4>
+              <ul id="advImmediate"></ul>
+
+              <h4>Preventive Measures</h4>
+              <ul id="advPreventive"></ul>
+
+              <div class="safe-box">
+                <strong>Safe Input Guidance:</strong> <span id="advSafe"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: METRICS & EDA -->
+    <section id="tab-metrics" class="tab-panel">
+      <div class="card">
+        <h2>Model Comparison: Custom CNN vs MobileNetV2</h2>
+        <p class="muted">Evaluated on the held-out PlantDoc test set across 27 canonical crop &amp; disease classes.</p>
+        <div class="kpi-grid" id="metricsKpis"></div>
+        <div class="table-wrap">
+          <table class="metrics-table" id="metricsTable">
+            <thead>
+              <tr>
+                <th>Model Architecture</th>
+                <th>Best Val Acc</th>
+                <th>Test Accuracy</th>
+                <th>Macro Precision</th>
+                <th>Macro Recall</th>
+                <th>Macro F1</th>
+                <th>Weighted F1</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="plots-grid" id="plotsGrid"></div>
+    </section>
+
+    <!-- TAB 3: CATALOG -->
+    <section id="tab-catalog" class="tab-panel">
+      <div class="card">
+        <div class="catalog-header">
+          <div>
+            <h2>Supported Crop &amp; Disease Classes</h2>
+            <p class="muted">Browse symptoms and management guidance across all 27 trained PlantDoc classes.</p>
+          </div>
+          <div class="catalog-filters">
+            <input type="search" id="catalogSearch" placeholder="Search crop or disease..." />
+            <select id="cropFilter">
+              <option value="all">All Crops</option>
+            </select>
+          </div>
+        </div>
+        <div id="catalogGrid" class="catalog-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>AgroSense Minor Project (CSE – Data Science, OIST Bhopal) • Built with PyTorch, MobileNetV2 &amp; FastAPI</span>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

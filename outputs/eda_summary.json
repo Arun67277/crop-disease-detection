@@ -1,0 +1,153 @@
+{
+  "dataset_name": "PlantDoc (Cropped Leaf Classification)",
+  "num_classes": 27,
+  "classes": [
+    "Apple Scab Leaf",
+    "Apple leaf",
+    "Apple rust leaf",
+    "Bell_pepper leaf",
+    "Bell_pepper leaf spot",
+    "Blueberry leaf",
+    "Cherry leaf",
+    "Corn Gray leaf spot",
+    "Corn leaf blight",
+    "Corn rust leaf",
+    "Peach leaf",
+    "Potato leaf early blight",
+    "Potato leaf late blight",
+    "Raspberry leaf",
+    "Soyabean leaf",
+    "Squash Powdery mildew leaf",
+    "Strawberry leaf",
+    "Tomato Early blight leaf",
+    "Tomato Septoria leaf spot",
+    "Tomato leaf",
+    "Tomato leaf bacterial spot",
+    "Tomato leaf late blight",
+    "Tomato leaf mosaic virus",
+    "Tomato leaf yellow virus",
+    "Tomato mold leaf",
+    "grape leaf",
+    "grape leaf black rot"
+  ],
+  "train_split_count": 2100,
+  "val_split_count": 234,
+  "test_split_count": 236,
+  "total_used_images": 2570,
+  "excluded_unmatched_classes": {
+    "Tomato two spotted spider mites leaf": {
+      "train": 2,
+      "test": 0
+    }
+  },
+  "per_class_counts": {
+    "Apple Scab Leaf": {
+      "train_total": 83,
+      "test": 10
+    },
+    "Apple leaf": {
+      "train_total": 82,
+      "test": 9
+    },
+    "Apple rust leaf": {
+      "train_total": 78,
+      "test": 10
+    },
+    "Bell_pepper leaf": {
+      "train_total": 53,
+      "test": 8
+    },
+    "Bell_pepper leaf spot": {
+      "train_total": 62,
+      "test": 9
+    },
+    "Blueberry leaf": {
+      "train_total": 104,
+      "test": 11
+    },
+    "Cherry leaf": {
+      "train_total": 47,
+      "test": 10
+    },
+    "Corn Gray leaf spot": {
+      "train_total": 64,
+      "test": 4
+    },
+    "Corn leaf blight": {
+      "train_total": 179,
+      "test": 12
+    },
+    "Corn rust leaf": {
+      "train_total": 106,
+      "test": 10
+    },
+    "Peach leaf": {
+      "train_total": 102,
+      "test": 9
+    },
+    "Potato leaf early blight": {
+      "train_total": 108,
+      "test": 8
+    },
+    "Potato leaf late blight": {
+      "train_total": 97,
+      "test": 8
+    },
+    "Raspberry leaf": {
+      "train_total": 112,
+      "test": 7
+    },
+    "Soyabean leaf": {
+      "train_total": 57,
+      "test": 8
+    },
+    "Squash Powdery mildew leaf": {
+      "train_total": 124,
+      "test": 6
+    },
+    "Strawberry leaf": {
+      "train_total": 88,
+      "test": 8
+    },
+    "Tomato Early blight leaf": {
+      "train_total": 79,
+      "test": 9
+    },
+    "Tomato Septoria leaf spot": {
+      "train_total": 140,
+      "test": 11
+    },
+    "Tomato leaf": {
+      "train_total": 55,
+      "test": 8
+    },
+    "Tomato leaf bacterial spot": {
+      "train_total": 101,
+      "test": 9
+    },
+    "Tomato leaf late blight": {
+      "train_total": 101,
+      "test": 10
+    },
+    "Tomato leaf mosaic virus": {
+      "train_total": 44,
+      "test": 10
+    },
+    "Tomato leaf yellow virus": {
+      "train_total": 70,
+      "test": 6
+    },
+    "Tomato mold leaf": {
+      "train_total": 85,
+      "test": 6
+    },
+    "grape leaf": {
+      "train_total": 57,
+      "test": 12
+    },
+    "grape leaf black rot": {
+      "train_total": 56,
+      "test": 8
+    }
+  }
+}

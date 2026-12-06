@@ -1,0 +1,10 @@
+data/
+models/pretrained/
+models/custom_cnn.pt
+models/mobilenet_v2.pt
+models/efficientnet_b0.pt
+models/convnext_tiny.pt
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/
