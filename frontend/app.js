@@ -35,6 +35,11 @@ const agrobotSuggestions = document.getElementById("agrobotSuggestions");
 const agrobotForm = document.getElementById("agrobotForm");
 const agrobotInput = document.getElementById("agrobotInput");
 const agrobotSendBtn = document.getElementById("agrobotSendBtn");
+const sidebar = document.getElementById("sidebar");
+const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+const sidebarAgroBotBtn = document.getElementById("sidebarAgroBotBtn");
+const workspacePageTitle = document.getElementById("workspacePageTitle");
 
 let selectedFile = null;
 let catalogData = [];
@@ -46,6 +51,7 @@ let lastAuthErrorRaw = "";
 let lastResultErrorRaw = "";
 let portalInitialized = false;
 let chatHistory = [];
+let activeTabName = "diagnose";
 
 // Language switcher listeners & reactive updates
 document.querySelectorAll(".lang-btn").forEach((btn) => {
@@ -77,9 +83,33 @@ i18n.subscribe(() => {
   }
   renderAgroBotMessages();
   renderAgroBotSuggestions();
+  updateWorkspaceHeaderTitle();
 });
 
 i18n.applyDomTranslations();
+
+function updateWorkspaceHeaderTitle() {
+  if (!workspacePageTitle) return;
+  const key = activeTabName === "catalog" ? "tab_catalog" : "tab_diagnose";
+  workspacePageTitle.dataset.i18n = key;
+  workspacePageTitle.textContent = i18n.t(key);
+}
+
+function closeMobileSidebar() {
+  if (sidebar) sidebar.classList.remove("open");
+  if (sidebarBackdrop) sidebarBackdrop.classList.add("hidden");
+}
+
+if (mobileMenuBtn) {
+  mobileMenuBtn.addEventListener("click", () => {
+    const isOpen = sidebar.classList.toggle("open");
+    sidebarBackdrop.classList.toggle("hidden", !isOpen);
+  });
+}
+
+if (sidebarBackdrop) {
+  sidebarBackdrop.addEventListener("click", closeMobileSidebar);
+}
 
 // Auth tab toggle
 function setAuthMode(mode) {
@@ -182,7 +212,9 @@ logoutBtn.addEventListener("click", async () => {
   await fetch("/api/auth/logout", { method: "POST" });
   currentUserData = null;
   chatHistory = [];
+  closeMobileSidebar();
   agrobotWindow.classList.add("hidden");
+  if (sidebarAgroBotBtn) sidebarAgroBotBtn.classList.remove("agrobot-active");
   appView.classList.add("hidden");
   authView.classList.remove("hidden");
 });
@@ -221,7 +253,10 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
-    document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+    activeTabName = btn.dataset.tab;
+    document.getElementById(`tab-${activeTabName}`).classList.add("active");
+    updateWorkspaceHeaderTitle();
+    closeMobileSidebar();
   });
 });
 
@@ -616,21 +651,38 @@ async function sendAgroBotMessage(text) {
   }
 }
 
+function openAgroBotWindow() {
+  agrobotWindow.classList.remove("hidden");
+  if (sidebarAgroBotBtn) sidebarAgroBotBtn.classList.add("agrobot-active");
+  renderAgroBotMessages();
+  renderAgroBotSuggestions();
+  agrobotInput.focus();
+}
+
+function closeAgroBotWindow() {
+  agrobotWindow.classList.add("hidden");
+  if (sidebarAgroBotBtn) sidebarAgroBotBtn.classList.remove("agrobot-active");
+}
+
 if (agrobotToggle) {
   agrobotToggle.addEventListener("click", () => {
-    const isHidden = agrobotWindow.classList.toggle("hidden");
-    if (!isHidden) {
-      renderAgroBotMessages();
-      renderAgroBotSuggestions();
-      agrobotInput.focus();
+    if (agrobotWindow.classList.contains("hidden")) {
+      openAgroBotWindow();
+    } else {
+      closeAgroBotWindow();
     }
   });
 }
 
-if (agrobotCloseBtn) {
-  agrobotCloseBtn.addEventListener("click", () => {
-    agrobotWindow.classList.add("hidden");
+if (sidebarAgroBotBtn) {
+  sidebarAgroBotBtn.addEventListener("click", () => {
+    openAgroBotWindow();
+    closeMobileSidebar();
   });
+}
+
+if (agrobotCloseBtn) {
+  agrobotCloseBtn.addEventListener("click", closeAgroBotWindow);
 }
 
 if (agrobotClearBtn) {

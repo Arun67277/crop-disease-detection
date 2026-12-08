@@ -32,6 +32,9 @@
       btn_signout: "Sign Out",
       tab_diagnose: "Crop Leaf Check & Measures",
       tab_catalog: "Crop Care Guide",
+      nav_agrobot: "AgroBot AI Assistant",
+      sidebar_language_label: "Language",
+      sidebar_menu_label: "Navigation",
 
       upload_heading: "1. Upload Crop Leaf Photo",
       upload_desc:
@@ -145,6 +148,9 @@
       btn_signout: "लॉग आउट",
       tab_diagnose: "पत्ती जांच एवं उपाय",
       tab_catalog: "फसल देखभाल मार्गदर्शिका",
+      nav_agrobot: "एग्रोबॉट एआई सहायक",
+      sidebar_language_label: "भाषा",
+      sidebar_menu_label: "नेविगेशन",
 
       upload_heading: "1. फसल की पत्ती की फोटो अपलोड करें",
       upload_desc:
