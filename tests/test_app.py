@@ -126,7 +126,12 @@ class AgroSensePortalTest(unittest.TestCase):
         res = self.client.get("/")
         self.assertEqual(res.status_code, 200)
         self.assertIn("Sign In to Portal", res.text)
+        self.assertIn("i18n.js", res.text)
         self.assertNotIn("Model Performance", res.text)
+
+        res_i18n = self.client.get("/i18n.js")
+        self.assertEqual(res_i18n.status_code, 200)
+        self.assertIn("AgroI18n", res_i18n.text)
 
 
 if __name__ == "__main__":

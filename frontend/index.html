@@ -4,23 +4,29 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AgroSense — Crop Health &amp; Field Care Portal</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=2" />
 </head>
 <body>
   <!-- AUTHENTICATION / LOGIN VIEW -->
   <section id="authView" class="auth-shell">
     <div class="auth-card">
-      <div class="auth-brand">
-        <div class="brand-icon auth-icon" aria-hidden="true">🌿</div>
-        <div>
-          <h1>AgroSense</h1>
-          <p class="muted">Crop Health Diagnosis &amp; Field Care Measures</p>
+      <div class="auth-header-row">
+        <div class="auth-brand">
+          <div class="brand-icon auth-icon" aria-hidden="true">🌿</div>
+          <div>
+            <h1 data-i18n="brand_name">AgroSense</h1>
+            <p class="muted" data-i18n="auth_subtitle">Crop Health Diagnosis &amp; Field Care Measures</p>
+          </div>
+        </div>
+        <div class="lang-switch lang-switch-auth" role="group" aria-label="Language selector">
+          <button type="button" class="lang-btn active" data-lang="en">English</button>
+          <button type="button" class="lang-btn" data-lang="hi">हिन्दी</button>
         </div>
       </div>
 
       <div class="auth-tabs" role="tablist">
-        <button type="button" class="auth-tab active" id="showLoginTab">Sign In</button>
-        <button type="button" class="auth-tab" id="showRegisterTab">Create Account</button>
+        <button type="button" class="auth-tab active" id="showLoginTab" data-i18n="auth_tab_signin">Sign In</button>
+        <button type="button" class="auth-tab" id="showRegisterTab" data-i18n="auth_tab_register">Create Account</button>
       </div>
 
       <div id="authError" class="alert-error hidden"></div>
@@ -28,43 +34,43 @@
       <!-- SIGN IN FORM -->
       <form id="loginForm" class="auth-form">
         <label class="field">
-          <span>Email Address</span>
-          <input type="email" id="loginEmail" required placeholder="farmer@agrosense.in" autocomplete="email" />
+          <span data-i18n="label_email">Email Address</span>
+          <input type="email" id="loginEmail" required placeholder="farmer@agrosense.in" data-i18n-placeholder="placeholder_login_email" autocomplete="email" />
         </label>
         <label class="field">
-          <span>Password</span>
-          <input type="password" id="loginPassword" required placeholder="Enter your password" autocomplete="current-password" />
+          <span data-i18n="label_password">Password</span>
+          <input type="password" id="loginPassword" required placeholder="Enter your password" data-i18n-placeholder="placeholder_login_password" autocomplete="current-password" />
         </label>
-        <button type="submit" class="btn-primary" id="loginSubmitBtn">Sign In to Portal</button>
+        <button type="submit" class="btn-primary" id="loginSubmitBtn" data-i18n="btn_signin">Sign In to Portal</button>
 
         <div class="demo-box">
           <div>
-            <strong>Demo Farmer Account</strong>
+            <strong data-i18n="demo_account_title">Demo Farmer Account</strong>
             <div class="small muted">farmer@agrosense.in / agrosense123</div>
           </div>
-          <button type="button" class="btn-outline" id="demoLoginBtn">Quick Demo Sign In</button>
+          <button type="button" class="btn-outline" id="demoLoginBtn" data-i18n="btn_demo_signin">Quick Demo Sign In</button>
         </div>
       </form>
 
       <!-- REGISTER FORM -->
       <form id="registerForm" class="auth-form hidden">
         <label class="field">
-          <span>Full Name</span>
-          <input type="text" id="regName" required placeholder="e.g. Arun Rajak" />
+          <span data-i18n="label_full_name">Full Name</span>
+          <input type="text" id="regName" required placeholder="e.g. Arun Rajak" data-i18n-placeholder="placeholder_full_name" />
         </label>
         <label class="field">
-          <span>Email Address</span>
-          <input type="email" id="regEmail" required placeholder="you@example.com" />
+          <span data-i18n="label_email">Email Address</span>
+          <input type="email" id="regEmail" required placeholder="you@example.com" data-i18n-placeholder="placeholder_reg_email" />
         </label>
         <label class="field">
-          <span>Village / District (Optional)</span>
-          <input type="text" id="regLocation" placeholder="e.g. Sehore, Madhya Pradesh" />
+          <span data-i18n="label_location">Village / District (Optional)</span>
+          <input type="text" id="regLocation" placeholder="e.g. Sehore, Madhya Pradesh" data-i18n-placeholder="placeholder_location" />
         </label>
         <label class="field">
-          <span>Password (min. 6 characters)</span>
-          <input type="password" id="regPassword" required minlength="6" placeholder="Create a password" />
+          <span data-i18n="label_reg_password">Password (min. 6 characters)</span>
+          <input type="password" id="regPassword" required minlength="6" placeholder="Create a password" data-i18n-placeholder="placeholder_reg_password" />
         </label>
-        <button type="submit" class="btn-primary" id="registerSubmitBtn">Create Farmer Account</button>
+        <button type="submit" class="btn-primary" id="registerSubmitBtn" data-i18n="btn_create_account">Create Farmer Account</button>
       </form>
     </div>
   </section>
@@ -76,24 +82,28 @@
         <div class="brand">
           <div class="brand-icon" aria-hidden="true">🌿</div>
           <div>
-            <h1>AgroSense</h1>
-            <p class="subtitle">Crop Health Diagnosis &amp; Preventive Field Measures</p>
+            <h1 data-i18n="brand_name">AgroSense</h1>
+            <p class="subtitle" data-i18n="portal_subtitle">Crop Health Diagnosis &amp; Preventive Field Measures</p>
           </div>
         </div>
         <div class="user-bar">
+          <div class="lang-switch" role="group" aria-label="Language selector">
+            <button type="button" class="lang-btn active" data-lang="en">English</button>
+            <button type="button" class="lang-btn" data-lang="hi">हिन्दी</button>
+          </div>
           <div class="user-pill">
             <span class="dot"></span>
             <span id="userDisplayName">Farmer</span>
           </div>
-          <button type="button" id="logoutBtn" class="btn-logout">Sign Out</button>
+          <button type="button" id="logoutBtn" class="btn-logout" data-i18n="btn_signout">Sign Out</button>
         </div>
       </div>
     </header>
 
     <nav class="tab-bar">
       <div class="container tab-inner">
-        <button class="tab-btn active" data-tab="diagnose">Crop Leaf Check &amp; Measures</button>
-        <button class="tab-btn" data-tab="catalog">Crop Care Guide</button>
+        <button class="tab-btn active" data-tab="diagnose" data-i18n="tab_diagnose">Crop Leaf Check &amp; Measures</button>
+        <button class="tab-btn" data-tab="catalog" data-i18n="tab_catalog">Crop Care Guide</button>
       </div>
     </nav>
 
@@ -102,59 +112,59 @@
       <section id="tab-diagnose" class="tab-panel active">
         <div class="grid-two">
           <div class="card">
-            <h2>1. Upload Crop Leaf Photo</h2>
-            <p class="muted">Upload a clear photo of the affected or healthy leaf (JPG or PNG, up to 10 MB) to see recommended crop care measures.</p>
+            <h2 data-i18n="upload_heading">1. Upload Crop Leaf Photo</h2>
+            <p class="muted" data-i18n="upload_desc">Upload a clear photo of the affected or healthy leaf (JPG or PNG, up to 10 MB) to see recommended crop care measures.</p>
 
-            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload leaf image">
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload leaf image" data-i18n-aria="dropzone_aria">
               <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" hidden />
               <div id="dropzonePrompt">
                 <div class="upload-icon">📷</div>
-                <p><strong>Click to choose</strong> or drag &amp; drop a leaf photo</p>
-                <span class="muted small">Supports Tomato, Potato, Corn, Apple, Grape, Bell Pepper, Squash &amp; more</span>
+                <p data-i18n-html="dropzone_prompt_html"><strong>Click to choose</strong> or drag &amp; drop a leaf photo</p>
+                <span class="muted small" data-i18n="dropzone_hint">Supports Tomato, Potato, Corn, Apple, Grape, Bell Pepper, Squash &amp; more</span>
               </div>
-              <img id="previewImage" class="preview-img hidden" alt="Selected leaf preview" />
+              <img id="previewImage" class="preview-img hidden" alt="Selected leaf preview" data-i18n-alt="preview_alt" />
             </div>
 
             <div class="context-grid">
               <label class="field">
-                <span>Crop Growth Stage</span>
+                <span data-i18n="label_crop_stage">Crop Growth Stage</span>
                 <select id="cropStage">
-                  <option value="seedling">Seedling / Nursery</option>
-                  <option value="vegetative" selected>Vegetative Growth</option>
-                  <option value="flowering">Flowering</option>
-                  <option value="fruiting">Fruiting / Grain Fill</option>
+                  <option value="seedling" data-i18n="stage_seedling">Seedling / Nursery</option>
+                  <option value="vegetative" selected data-i18n="stage_vegetative">Vegetative Growth</option>
+                  <option value="flowering" data-i18n="stage_flowering">Flowering</option>
+                  <option value="fruiting" data-i18n="stage_fruiting">Fruiting / Grain Fill</option>
                 </select>
               </label>
               <label class="field">
-                <span>Weather / Field Humidity</span>
+                <span data-i18n="label_humidity">Weather / Field Humidity</span>
                 <select id="humidityLevel">
-                  <option value="low">Low (Dry)</option>
-                  <option value="moderate" selected>Moderate</option>
-                  <option value="high">High (Humid / Rainy)</option>
+                  <option value="low" data-i18n="humidity_low">Low (Dry)</option>
+                  <option value="moderate" selected data-i18n="humidity_moderate">Moderate</option>
+                  <option value="high" data-i18n="humidity_high">High (Humid / Rainy)</option>
                 </select>
               </label>
             </div>
 
             <div class="actions-row">
-              <button id="predictBtn" class="btn-primary" disabled>Check Crop &amp; Get Measures</button>
-              <button id="clearBtn" class="btn-secondary hidden">Reset</button>
+              <button id="predictBtn" class="btn-primary" disabled data-i18n="btn_check_crop">Check Crop &amp; Get Measures</button>
+              <button id="clearBtn" class="btn-secondary hidden" data-i18n="btn_reset">Reset</button>
             </div>
 
             <div id="samplesSection" class="samples-section hidden">
-              <h3>Try Sample Crop Leaves</h3>
+              <h3 data-i18n="samples_heading">Try Sample Crop Leaves</h3>
               <div id="samplesGrid" class="samples-grid"></div>
             </div>
           </div>
 
           <div class="card" id="resultCard">
-            <h2>2. Crop Status &amp; Recommended Measures</h2>
+            <h2 data-i18n="result_heading">2. Crop Status &amp; Recommended Measures</h2>
             <div id="resultEmpty" class="empty-state">
-              <p>Upload a leaf photo and click <strong>Check Crop &amp; Get Measures</strong> to get immediate field actions, preventive steps, and safe input guidance for your crop.</p>
+              <p data-i18n-html="result_empty_html">Upload a leaf photo and click <strong>Check Crop &amp; Get Measures</strong> to get immediate field actions, preventive steps, and safe input guidance for your crop.</p>
             </div>
 
             <div id="resultLoading" class="empty-state hidden">
               <div class="spinner"></div>
-              <p>Checking crop leaf symptoms and preparing field care measures...</p>
+              <p data-i18n="result_loading">Checking crop leaf symptoms and preparing field care measures...</p>
             </div>
 
             <div id="resultError" class="alert-error hidden"></div>
@@ -175,23 +185,23 @@
 
               <div class="measures-section">
                 <div class="measure-box immediate">
-                  <h4>Immediate Measures to Take</h4>
+                  <h4 data-i18n="immediate_heading">Immediate Measures to Take</h4>
                   <ul id="advImmediate"></ul>
                 </div>
 
                 <div class="measure-box preventive">
-                  <h4>Preventive Measures for Your Field</h4>
+                  <h4 data-i18n="preventive_heading">Preventive Measures for Your Field</h4>
                   <ul id="advPreventive"></ul>
                 </div>
 
                 <div class="safe-box">
-                  <strong>Safe Input &amp; Spray Guidance:</strong>
+                  <strong data-i18n="safe_input_heading">Safe Input &amp; Spray Guidance:</strong>
                   <p id="advSafe" class="safe-text"></p>
                 </div>
               </div>
 
               <div class="other-conditions">
-                <h4>Other Possible Crop Conditions to Rule Out</h4>
+                <h4 data-i18n="other_conditions_heading">Other Possible Crop Conditions to Rule Out</h4>
                 <div id="possibleConditionsList"></div>
               </div>
             </div>
@@ -204,13 +214,13 @@
         <div class="card">
           <div class="catalog-header">
             <div>
-              <h2>Crop Care &amp; Disease Management Guide</h2>
-              <p class="muted">Browse symptoms, immediate actions, and preventive measures across supported crops.</p>
+              <h2 data-i18n="catalog_heading">Crop Care &amp; Disease Management Guide</h2>
+              <p class="muted" data-i18n="catalog_desc">Browse symptoms, immediate actions, and preventive measures across supported crops.</p>
             </div>
             <div class="catalog-filters">
-              <input type="search" id="catalogSearch" placeholder="Search crop, symptom, or measure..." />
+              <input type="search" id="catalogSearch" placeholder="Search crop, symptom, or measure..." data-i18n-placeholder="catalog_search_placeholder" />
               <select id="cropFilter">
-                <option value="all">All Crops</option>
+                <option value="all" data-i18n="filter_all_crops">All Crops</option>
               </select>
             </div>
           </div>
@@ -221,11 +231,12 @@
 
     <footer class="footer">
       <div class="container">
-        <span>AgroSense — Early Crop Disease Detection &amp; Farmer Field Care Portal</span>
+        <span data-i18n="footer_text">AgroSense — Early Crop Disease Detection &amp; Farmer Field Care Portal</span>
       </div>
     </footer>
   </div>
 
-  <script src="/app.js"></script>
+  <script src="/i18n.js?v=2"></script>
+  <script src="/app.js?v=2"></script>
 </body>
 </html>
