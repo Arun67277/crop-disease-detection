@@ -100,6 +100,23 @@
       sev_None: "None",
       sev_Moderate: "Moderate",
       sev_High: "High",
+
+      agrobot_title: "AgroBot – AI Crop Assistant 🌱",
+      agrobot_subtitle: "Ask about crops, diseases, pests, fertilizers & farming",
+      agrobot_welcome:
+        "Namaste! I am AgroBot, your AI Crop Assistant. Ask me anything about crops, diseases, fertilizers, and farming.",
+      agrobot_placeholder: "Ask in English, Hindi, or Hinglish...",
+      agrobot_send: "Send",
+      agrobot_clear: "Clear Chat",
+      agrobot_close: "Close chat",
+      agrobot_open: "Open AgroBot AI Crop Assistant",
+      agrobot_typing: "AgroBot is typing...",
+      agrobot_suggestions_label: "Suggested Questions",
+      agrobot_q1: "How can I protect my tomato crop?",
+      agrobot_q2: "Why are my plant leaves turning yellow?",
+      agrobot_q3: "Which fertilizer is suitable for wheat?",
+      agrobot_q4: "How can I prevent fungal diseases?",
+      agrobot_error: "Unable to reach AgroBot right now. Please try again.",
     },
 
     hi: {
@@ -197,7 +214,25 @@
       sev_Moderate: "मध्यम",
       sev_High: "उच्च",
 
+      agrobot_title: "एग्रोबॉट – एआई फसल सहायक 🌱",
+      agrobot_subtitle: "फसलों, रोगों, कीटों, उर्वरक और खेती से जुड़े सवाल पूछें",
+      agrobot_welcome:
+        "नमस्ते! मैं एग्रोबॉट हूँ, आपका एआई फसल सहायक। मुझसे फसलों, रोगों, उर्वरकों और खेती से जुड़ा कोई भी सवाल पूछें।",
+      agrobot_placeholder: "अंग्रेजी, हिन्दी या हिंग्लिश में सवाल लिखें...",
+      agrobot_send: "भेजें",
+      agrobot_clear: "चैट साफ़ करें",
+      agrobot_close: "चैट बंद करें",
+      agrobot_open: "एग्रोबॉट एआई फसल सहायक खोलें",
+      agrobot_typing: "एग्रोबॉट जवाब लिख रहा है...",
+      agrobot_suggestions_label: "सुझाए गए सवाल",
+      agrobot_q1: "मैं अपनी टमाटर की फसल की सुरक्षा कैसे कर सकता हूँ?",
+      agrobot_q2: "मेरे पौधे की पत्तियां पीली क्यों पड़ रही हैं?",
+      agrobot_q3: "गेहूं के लिए कौन-सा उर्वरक उपयुक्त है?",
+      agrobot_q4: "मैं फफूंद जनित रोगों से बचाव कैसे कर सकता हूँ?",
+      agrobot_error: "अभी एग्रोबॉट से संपर्क नहीं हो पा रहा है। कृपया पुनः प्रयास करें।",
+
       dynamic: {
+        "Please enter a question for AgroBot.": "कृपया एग्रोबॉट के लिए कोई प्रश्न लिखें।",
         // Growth stages & humidity values (for context badge)
         seedling: "पौध / नर्सरी अवस्था",
         vegetative: "वानस्पतिक वृद्धि अवस्था",

@@ -133,6 +133,28 @@ class AgroSensePortalTest(unittest.TestCase):
         self.assertEqual(res_i18n.status_code, 200)
         self.assertIn("AgroI18n", res_i18n.text)
 
+    def test_agrobot_chat_requires_auth_and_supports_en_hi_hinglish(self) -> None:
+        unauth = self.client.post("/api/chat", json={"message": "How can I protect my tomato crop?"})
+        self.assertEqual(unauth.status_code, 401)
+
+        self._login_demo()
+        empty = self.client.post("/api/chat", json={"message": "   ", "language": "en"})
+        self.assertEqual(empty.status_code, 400)
+
+        en_res = self.client.post(
+            "/api/chat",
+            json={"message": "How can I protect my tomato crop?", "language": "en"},
+        )
+        self.assertEqual(en_res.status_code, 200)
+        self.assertIn("Tomato", en_res.json()["reply"])
+
+        hi_res = self.client.post(
+            "/api/chat",
+            json={"message": "tamatar ki fasal ko kaise bachaye?", "language": "hi"},
+        )
+        self.assertEqual(hi_res.status_code, 200)
+        self.assertIn("टमाटर", hi_res.json()["reply"])
+
 
 if __name__ == "__main__":
     unittest.main()

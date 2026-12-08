@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from backend.auth import AuthStore
+from backend.chatbot import generate_agrobot_reply
 from src.disease_kb import DISEASE_KB, get_disease_info
 from src.inference import PlantDiseasePredictor, resolve_model_path
 
@@ -43,6 +44,18 @@ class RegisterPayload(BaseModel):
     email: str
     password: str
     farm_location: str = ""
+
+
+class ChatMessage(BaseModel):
+    role: str
+    content: str
+
+
+class ChatPayload(BaseModel):
+    message: str
+    language: str = "en"
+    history: List[ChatMessage] = []
+    crop_context: Optional[Dict[str, Any]] = None
 
 
 def load_services() -> None:
@@ -287,6 +300,24 @@ async def diagnose_crop_leaf(
         "possible_conditions": possible_conditions,
         "advisory": raw["advisory"],
     }
+
+
+@app.post("/api/chat")
+async def agrobot_chat(
+    payload: ChatPayload,
+    _user: Dict[str, Any] = Depends(require_user),
+) -> Dict[str, Any]:
+    """Handle AgroBot AI Crop Assistant messages securely on the backend."""
+    try:
+        result = await generate_agrobot_reply(
+            message=payload.message,
+            language=payload.language,
+            history=[m.model_dump() for m in payload.history],
+            crop_context=payload.crop_context,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return result
 
 
 if FRONTEND_DIR.exists():

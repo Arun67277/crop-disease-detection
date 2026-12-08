@@ -25,6 +25,17 @@ const resultLoading = document.getElementById("resultLoading");
 const resultError = document.getElementById("resultError");
 const resultContent = document.getElementById("resultContent");
 
+const agrobotToggle = document.getElementById("agrobotToggle");
+const agrobotWindow = document.getElementById("agrobotWindow");
+const agrobotCloseBtn = document.getElementById("agrobotCloseBtn");
+const agrobotClearBtn = document.getElementById("agrobotClearBtn");
+const agrobotMessages = document.getElementById("agrobotMessages");
+const agrobotTyping = document.getElementById("agrobotTyping");
+const agrobotSuggestions = document.getElementById("agrobotSuggestions");
+const agrobotForm = document.getElementById("agrobotForm");
+const agrobotInput = document.getElementById("agrobotInput");
+const agrobotSendBtn = document.getElementById("agrobotSendBtn");
+
 let selectedFile = null;
 let catalogData = [];
 let catalogCrops = [];
@@ -34,6 +45,7 @@ let lastDiagnosisData = null;
 let lastAuthErrorRaw = "";
 let lastResultErrorRaw = "";
 let portalInitialized = false;
+let chatHistory = [];
 
 // Language switcher listeners & reactive updates
 document.querySelectorAll(".lang-btn").forEach((btn) => {
@@ -63,6 +75,8 @@ i18n.subscribe(() => {
     renderCropFilterOptions();
     renderCatalog();
   }
+  renderAgroBotMessages();
+  renderAgroBotSuggestions();
 });
 
 i18n.applyDomTranslations();
@@ -167,6 +181,8 @@ registerForm.addEventListener("submit", async (e) => {
 logoutBtn.addEventListener("click", async () => {
   await fetch("/api/auth/logout", { method: "POST" });
   currentUserData = null;
+  chatHistory = [];
+  agrobotWindow.classList.add("hidden");
   appView.classList.add("hidden");
   authView.classList.remove("hidden");
 });
@@ -485,3 +501,152 @@ function renderCatalog() {
 }
 
 checkSession();
+
+// AGROBOT AI CROP ASSISTANT
+const SUGGESTION_KEYS = ["agrobot_q1", "agrobot_q2", "agrobot_q3", "agrobot_q4"];
+
+function formatBotHtml(rawText) {
+  const escaped = rawText
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  return escaped
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.+?)\*/g, "<em>$1</em>")
+    .replace(/\n/g, "<br>");
+}
+
+function renderAgroBotMessages() {
+  if (!agrobotMessages) return;
+  agrobotMessages.innerHTML = "";
+
+  const welcome = document.createElement("div");
+  welcome.className = "agrobot-msg bot";
+  welcome.textContent = i18n.t("agrobot_welcome");
+  agrobotMessages.appendChild(welcome);
+
+  chatHistory.forEach((msg) => {
+    const bubble = document.createElement("div");
+    bubble.className = `agrobot-msg ${msg.role === "user" ? "user" : "bot"}`;
+    if (msg.role === "user") {
+      bubble.textContent = msg.content;
+    } else {
+      bubble.innerHTML = formatBotHtml(msg.content);
+    }
+    agrobotMessages.appendChild(bubble);
+  });
+
+  agrobotMessages.scrollTop = agrobotMessages.scrollHeight;
+}
+
+function renderAgroBotSuggestions() {
+  if (!agrobotSuggestions) return;
+  agrobotSuggestions.innerHTML = "";
+  if (chatHistory.length > 0) {
+    agrobotSuggestions.classList.add("hidden");
+    return;
+  }
+  agrobotSuggestions.classList.remove("hidden");
+  SUGGESTION_KEYS.forEach((key) => {
+    const text = i18n.t(key);
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "agrobot-chip";
+    chip.textContent = text;
+    chip.addEventListener("click", () => sendAgroBotMessage(text));
+    agrobotSuggestions.appendChild(chip);
+  });
+}
+
+async function sendAgroBotMessage(text) {
+  const clean = text.trim();
+  if (!clean) return;
+
+  const historySnapshot = chatHistory.slice(-6);
+  chatHistory.push({ role: "user", content: clean });
+  agrobotInput.value = "";
+  renderAgroBotMessages();
+  renderAgroBotSuggestions();
+
+  agrobotTyping.classList.remove("hidden");
+  agrobotSendBtn.disabled = true;
+
+  const cropContext = lastDiagnosisData
+    ? {
+        crop: lastDiagnosisData.diagnosis?.crop || "",
+        condition: lastDiagnosisData.diagnosis?.condition || "",
+        crop_stage: lastDiagnosisData.context?.crop_stage || "",
+        humidity_level: lastDiagnosisData.context?.humidity_level || "",
+      }
+    : null;
+
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: clean,
+        language: i18n.getLang(),
+        history: historySnapshot,
+        crop_context: cropContext,
+      }),
+    });
+
+    if (res.status === 401) {
+      agrobotWindow.classList.add("hidden");
+      appView.classList.add("hidden");
+      authView.classList.remove("hidden");
+      showAuthError(i18n.t("err_session_expired"));
+      return;
+    }
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.detail || i18n.t("agrobot_error"));
+    }
+    chatHistory.push({ role: "assistant", content: data.reply });
+  } catch (err) {
+    const msg = err.message ? i18n.translateValue(err.message) : i18n.t("agrobot_error");
+    chatHistory.push({ role: "assistant", content: msg });
+  } finally {
+    agrobotTyping.classList.add("hidden");
+    agrobotSendBtn.disabled = false;
+    renderAgroBotMessages();
+    agrobotInput.focus();
+  }
+}
+
+if (agrobotToggle) {
+  agrobotToggle.addEventListener("click", () => {
+    const isHidden = agrobotWindow.classList.toggle("hidden");
+    if (!isHidden) {
+      renderAgroBotMessages();
+      renderAgroBotSuggestions();
+      agrobotInput.focus();
+    }
+  });
+}
+
+if (agrobotCloseBtn) {
+  agrobotCloseBtn.addEventListener("click", () => {
+    agrobotWindow.classList.add("hidden");
+  });
+}
+
+if (agrobotClearBtn) {
+  agrobotClearBtn.addEventListener("click", () => {
+    chatHistory = [];
+    renderAgroBotMessages();
+    renderAgroBotSuggestions();
+  });
+}
+
+if (agrobotForm) {
+  agrobotForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    sendAgroBotMessage(agrobotInput.value);
+  });
+}
+
+renderAgroBotMessages();
+renderAgroBotSuggestions();
